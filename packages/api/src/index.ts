@@ -2,22 +2,30 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import dotenv from 'dotenv';
+import authRouter from './routes/auth';
+
+// Load environment variables
+dotenv.config();
 
 const app = express();
 
-// Middleware — these run on EVERY request
-app.use(cors());           // Allow frontend to call us
-app.use(helmet());         // Add security headers
-app.use(morgan('dev'));    // Log each request
-app.use(express.json());   // Parse JSON request bodies
+// Middlewares
+app.use(cors());
+app.use(helmet());
+app.use(morgan('dev'));
+app.use(express.json());
 
-// Health check — proves the server is alive
+// Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'UniConnect API' });
-  });
+	res.json({ status: 'ok', service: 'UniConnect API' });
+});
 
-  // Start the server
-  const PORT = 4000;
-  app.listen(PORT, () => {
-    console.log('UniConnect API running on port 4000');
-    });
+// Routes
+app.use('/auth', authRouter);
+
+const PORT = process.env.PORT || 4000;
+
+app.listen(PORT, () => {
+	console.log(`UniConnect API running on port ${PORT}`);
+});

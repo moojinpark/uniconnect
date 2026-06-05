@@ -1,1 +1,14 @@
-node_modules echo .env echo dist echo .next
+node_modules
+.env
+dist
+.next
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+coverage
+.idea
+.vscode
+*.log
+*.tsbuildinfo

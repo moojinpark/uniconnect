@@ -23,7 +23,8 @@
     "install": "^0.13.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.10.1",
-    "npm": "^11.16.0"
+    "npm": "^11.16.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",

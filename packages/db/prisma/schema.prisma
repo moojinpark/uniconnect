@@ -4,10 +4,287 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  // url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS — predefined sets of values
+// ============================================
+
+enum Role {
+  STUDENT
+  STAFF
+  ADMIN
+  VENDOR
+  DEVELOPER
+}
+
+enum BookingStatus {
+  PENDING
+  PAID
+  CANCELLED
+  USED
+}
+
+enum OrderStatus {
+  PLACED
+  PICKED_UP
+  DELIVERED
+  COMPLETED
+  DISPUTED
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum AppStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+// ============================================
+// USER TABLE — Every person using the app
+// ============================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  matricNo  String?  @unique  // Only for students
+  staffId   String?  @unique  // Only for staff
+  fullName  String
+  username  String   @unique
+  password  String   // NEVER store plain text — always hashed!
+  role      Role     @default(STUDENT)
+  isVerified Boolean @default(false)
+  avatar    String?  // URL to profile photo in Cloudflare R2
+  bio       String?
+  department String?
+  level     Int?     // 100, 200, 300, 400, 500 for students
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations — these connect to other tables
+  posts                Post[]
+  sentMessages         DirectMessage[] @relation("SentMessages")
+  receivedMessages     DirectMessage[] @relation("ReceivedMessages")
+  bookings             BusBooking[]
+  listings             Listing[]
+  wallet               Wallet?
+  orders               Order[]
+  miniApps             MiniApp[]
+  pushToken            String?  // For mobile push notifications
+}
+
+// ============================================
+// POSTS TABLE — Social feed content
+// ============================================
+
+model Post {
+  id        String   @id @default(cuid())
+  content   String
+  mediaUrls String[] // Array of image/video URLs
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  groupId   String?
+  group     Group?   @relation(fields: [groupId], references: [id])
+  likes     Like[]
+  comments  Comment[]
+  createdAt DateTime @default(now())
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId]) // One like per user per post
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// GROUPS TABLE — Department/club groups
+// ============================================
+
+model Group {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  category    String // e.g., 'Department', 'Club', 'Year'
+  avatar      String?
+  posts       Post[]
+  members     GroupMember[]
+  createdAt   DateTime      @default(now())
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  role     String   @default("MEMBER") // MEMBER or ADMIN
+  joinedAt DateTime @default(now())
+
+  @@unique([groupId, userId])
+}
+
+// ============================================
+// DIRECT MESSAGES TABLE — Private chat
+// ============================================
+
+model DirectMessage {
+  id         String   @id @default(cuid())
+  content    String
+  senderId   String
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+// ============================================
+// BUS BOOKING TABLES
+// ============================================
+
+model BusRoute {
+  id            String        @id @default(cuid())
+  name          String // e.g., 'Main Gate to Faculty of Science'
+  departureTime String // e.g., '07:30'
+  arrivalTime   String // e.g., '08:00'
+  totalSeats    Int
+  priceNGN      Float
+  schedules     BusSchedule[]
+  isActive      Boolean       @default(true)
+}
+
+model BusSchedule {
+  id             String       @id @default(cuid())
+  routeId        String
+  route          BusRoute     @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  date           String // ISO date string: '2025-06-15'
+  availableSeats Int
+  bookings       BusBooking[]
+}
+
+model BusBooking {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id])
+  scheduleId String
+  schedule   BusSchedule   @relation(fields: [scheduleId], references: [id])
+  seatNumber Int
+  ticketCode String        @unique @default(cuid())
+  status     BookingStatus @default(PENDING)
+  paidAt     DateTime?
+  qrCodeUrl  String?
+  createdAt  DateTime      @default(now())
+}
+
+// ============================================
+// MARKETPLACE TABLES
+// ============================================
+
+model Listing {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  priceNGN    Float
+  category    String // 'Textbooks', 'Electronics', 'Food', etc.
+  imageUrls   String[]
+  sellerId    String
+  seller      User     @relation(fields: [sellerId], references: [id])
+  isAvailable Boolean  @default(true)
+  orders      Order[]
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  listingId       String
+  listing         Listing     @relation(fields: [listingId], references: [id])
+  buyerId         String
+  buyer           User        @relation(fields: [buyerId], references: [id])
+  status          OrderStatus @default(PLACED)
+  deliveryAddress String
+  totalNGN        Float
+  riderId         String?
+  createdAt       DateTime    @default(now())
+  completedAt     DateTime?
+}
+
+// ============================================
+// WALLET & TRANSACTIONS TABLES
+// ============================================
+
+model Wallet {
+  id              String        @id @default(cuid())
+  userId          String        @unique
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balanceNGN      Float         @default(0)
+  transactions    Transaction[]
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  walletId    String
+  wallet      Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type        TransactionType
+  amountNGN   Float
+  description String
+  reference   String          @unique
+  createdAt   DateTime        @default(now())
+}
+
+// ============================================
+// MINI-APP PLATFORM TABLES
+// ============================================
+
+model MiniApp {
+  id           String    @id @default(cuid())
+  name         String
+  description  String
+  iconUrl      String
+  appUrl       String // The URL of the external web app
+  developerId  String
+  developer    User      @relation(fields: [developerId], references: [id])
+  status       AppStatus @default(PENDING_REVIEW)
+  webhookUrl   String?
+  clientId     String    @unique @default(cuid())
+  clientSecret String
+  usageCount   Int       @default(0)
+  createdAt    DateTime  @default(now())
+}
+
+// ============================================
+// NOTIFICATIONS TABLE
+// ============================================
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // 'LIKE', 'COMMENT', 'MESSAGE', 'ORDER', etc.
+  title     String
+  message   String
+  data      String? // JSON string with extra info
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
