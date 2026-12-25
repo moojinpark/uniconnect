@@ -26,3 +26,7 @@ Next: push to GitHub once repository visibility is settled.
 Built: text posts for verified members, scoped to their university. Tests: 11 in total.
 Open: comments, likes, reporting.
 Blocked: GitHub write access refused (403).
+
+## Login limit, PostgreSQL, Codespaces
+Built: lockout after 5 failed logins, DATABASE_URL support, dev.sh. Tests: 12, on SQLite and PostgreSQL 16.
+Open: email verification, client IP handling behind a production proxy, Supabase connection, hosting.

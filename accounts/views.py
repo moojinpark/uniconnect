@@ -10,7 +10,7 @@ from .models import User
 def signup(request):
     form = SignUpForm(request.POST or None)
     if form.is_valid():
-        login(request, form.save())
+        login(request, form.save(), backend="django.contrib.auth.backends.ModelBackend")
         return redirect("home")
     return render(request, "accounts/form.html", {"form": form, "title": "Sign up"})
 
