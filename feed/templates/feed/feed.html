@@ -1,0 +1,8 @@
+{% extends "accounts/base.html" %}
+{% block body %}
+<h2>Campus feed</h2>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Post</button></form>
+{% for post in posts %}
+<p><b>{{ post.author.username }}</b> · {{ post.created_at|date:"j M, H:i" }}<br>{{ post.body|linebreaksbr }}</p>
+{% empty %}<p>No posts yet.</p>{% endfor %}
+{% endblock %}

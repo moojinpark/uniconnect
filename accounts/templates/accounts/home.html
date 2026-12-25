@@ -1,0 +1,7 @@
+{% extends "accounts/base.html" %}
+{% block body %}
+<p>{{ user.username }}, your verification status is: {{ user.get_status_display }}.</p>
+{% if user.role == "uni_admin" or user.is_superuser %}<p><a href="{% url 'review_queue' %}">Review students</a></p>{% endif %}
+{% if user.status == "verified" and user.university %}<p><a href="{% url 'feed' %}">Campus feed</a></p>{% endif %}
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+{% endblock %}

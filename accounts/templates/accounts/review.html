@@ -1,0 +1,12 @@
+{% extends "accounts/base.html" %}
+{% block body %}
+<h2>Students awaiting review</h2>
+{% for u in pending %}
+<form method="post">{% csrf_token %}
+<p><b>{{ u.username }}</b><br>{{ u.matric_no }}<br>{{ u.email }}</p>
+<input type="hidden" name="user" value="{{ u.pk }}">
+<button name="decision" value="verified">Approve</button>
+<button name="decision" value="rejected">Reject</button>
+</form>
+{% empty %}<p>No one is waiting.</p>{% endfor %}
+{% endblock %}
